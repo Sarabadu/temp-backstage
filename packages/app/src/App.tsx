@@ -30,33 +30,26 @@ import {
   OAuthRequestDialog,
   SignInPage,
 } from '@backstage/core-components';
-import { createApp } from '@backstage/app-defaults';
+import { createApp } from '@backstage/frontend-defaults';
 import { AppRouter, FlatRoutes } from '@backstage/core-app-api';
 import { CatalogGraphPage } from '@backstage/plugin-catalog-graph';
 import { RequirePermission } from '@backstage/plugin-permission-react';
 import { catalogEntityCreatePermission } from '@backstage/plugin-catalog-common/alpha';
 import { NotificationsPage } from '@backstage/plugin-notifications';
 import { SignalsDisplay } from '@backstage/plugin-signals';
+import {
+  convertLegacyAppOptions,
+  convertLegacyAppRoot,
+} from '@backstage/core-compat-api';
+import {
+  // ...
+  convertLegacyRouteRefs,
+  convertLegacyRouteRef,
+} from '@backstage/core-compat-api';
 
-const app = createApp({
+const convertedOptionsModule = convertLegacyAppOptions({
   apis,
-  bindRoutes({ bind }) {
-    bind(catalogPlugin.externalRoutes, {
-      createComponent: scaffolderPlugin.routes.root,
-      viewTechDoc: techdocsPlugin.routes.docRoot,
-      createFromTemplate: scaffolderPlugin.routes.selectedTemplate,
-    });
-    bind(apiDocsPlugin.externalRoutes, {
-      registerApi: catalogImportPlugin.routes.importPage,
-    });
-    bind(scaffolderPlugin.externalRoutes, {
-      registerComponent: catalogImportPlugin.routes.importPage,
-      viewTechDoc: techdocsPlugin.routes.docRoot,
-    });
-    bind(orgPlugin.externalRoutes, {
-      catalogIndex: catalogPlugin.routes.catalogIndex,
-    });
-  },
+
   components: {
     SignInPage: props => <SignInPage {...props} auto providers={['guest']} />,
   },
@@ -99,6 +92,41 @@ const routes = (
     <Route path="/notifications" element={<NotificationsPage />} />
   </FlatRoutes>
 );
+
+const convertedRootFeatures = convertLegacyAppRoot(
+  <>
+    <AlertDisplay />
+    <OAuthRequestDialog />
+    <AppRouter>
+      <Root>{routes}</Root>
+    </AppRouter>
+  </>,
+);
+
+const app = createApp({
+  features: [convertedOptionsModule, ...convertedRootFeatures],
+  bindRoutes({ bind }) {
+    bind(convertLegacyRouteRefs(catalogPlugin.externalRoutes), {
+      createComponent: convertLegacyRouteRef(scaffolderPlugin.routes.root),
+      viewTechDoc: convertLegacyRouteRef(techdocsPlugin.routes.docRoot),
+      createFromTemplate: convertLegacyRouteRef(
+        scaffolderPlugin.routes.selectedTemplate,
+      ),
+    });
+    bind(convertLegacyRouteRefs(apiDocsPlugin.externalRoutes), {
+      registerApi: convertLegacyRouteRef(catalogImportPlugin.routes.importPage),
+    });
+    bind(convertLegacyRouteRefs(scaffolderPlugin.externalRoutes), {
+      registerComponent: convertLegacyRouteRef(
+        catalogImportPlugin.routes.importPage,
+      ),
+      viewTechDoc: convertLegacyRouteRef(techdocsPlugin.routes.docRoot),
+    });
+    bind(convertLegacyRouteRefs(orgPlugin.externalRoutes), {
+      catalogIndex: convertLegacyRouteRef(catalogPlugin.routes.catalogIndex),
+    });
+  },
+});
 
 export default app.createRoot(
   <>
